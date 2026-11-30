@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
@@ -16,11 +17,18 @@ declare global {
   }
 }
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction) {
+// Перевірка авторизації користувача
+export function authMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   const authorization = req.headers.authorization;
 
   if (!authorization?.startsWith("Bearer ")) {
-    res.status(401).json({ message: "Потрібна авторизація" });
+    res.status(401).json({
+      message: "Потрібна авторизація",
+    });
     return;
   }
 
@@ -28,7 +36,9 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
   const secret = process.env.JWT_SECRET;
 
   if (!secret) {
-    res.status(500).json({ message: "JWT_SECRET не налаштовано у файлі .env" });
+    res.status(500).json({
+      message: "JWT_SECRET не налаштовано у файлі .env",
+    });
     return;
   }
 
@@ -40,8 +50,16 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
       role: "ADMIN" | "LIBRARIAN";
     };
 
-    if (!payload.userId || !payload.fullName || !payload.email || !payload.role) {
-      res.status(401).json({ message: "Недійсний токен авторизації" });
+    if (
+      !Number.isInteger(payload.userId) ||
+      payload.userId <= 0 ||
+      !payload.fullName ||
+      !payload.email ||
+      !["ADMIN", "LIBRARIAN"].includes(payload.role)
+    ) {
+      res.status(401).json({
+        message: "Недійсний токен авторизації",
+      });
       return;
     }
 
@@ -54,6 +72,22 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
 
     next();
   } catch {
-    res.status(401).json({ message: "Сеанс завершився. Увійдіть повторно" });
+    res.status(401).json({
+      message: "Сеанс завершився. Увійдіть повторно",
+    });
   }
+}
+
+// Перевірка прав доступу за роллю
+export function requireRole(...roles: AuthUser["role"][]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      res.status(403).json({
+        message: "Недостатньо прав для виконання цієї операції",
+      });
+      return;
+    }
+
+    next();
+  };
 }

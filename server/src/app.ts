@@ -1,9 +1,12 @@
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
 import authRouter from "./routes/auth.js";
+import usersRouter from "./routes/users.js";
 import { authMiddleware } from "./middleware/auth.js";
+
 import authorsRouter from "./routes/authors.js";
 import categoriesRouter from "./routes/categories.js";
 import readersRouter from "./routes/readers.js";
@@ -20,7 +23,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Перевірка сервера — доступна без авторизації
+// Перевірка роботи сервера — без авторизації
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "success",
@@ -28,12 +31,16 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Маршрути авторизації: статус, первинне налаштування, вхід
+// Маршрути авторизації
 app.use("/api/auth", authRouter);
 
-// Усі маршрути нижче потребують чинного токена
+// Усі наступні маршрути потребують авторизації
 app.use("/api", authMiddleware);
 
+// Керування користувачами — лише ADMIN
+app.use("/api/users", usersRouter);
+
+// Основні маршрути бібліотеки
 app.use("/api/authors", authorsRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/readers", readersRouter);
@@ -42,9 +49,11 @@ app.use("/api/copies", copiesRouter);
 app.use("/api/loans", loansRouter);
 app.use("/api/statistics", statisticsRouter);
 
-// Невідомі маршрути
+// Обробка невідомих маршрутів
 app.use((_req, res) => {
-  res.status(404).json({ message: "Маршрут не знайдено" });
+  res.status(404).json({
+    message: "Маршрут не знайдено",
+  });
 });
 
 app.listen(PORT, () => {

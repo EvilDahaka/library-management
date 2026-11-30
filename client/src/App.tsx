@@ -2,7 +2,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import IssueBookForm from "./IssueBookForm";
-import AuthGate from "./AuthGate";
+import AuthGate, { type AuthUser } from "./AuthGate";
+import UsersManagement from "./UsersManagement";
 import {
   BookOpen,
   Users,
@@ -151,7 +152,7 @@ const navItems = [
   { key: "loans", label: "Видача книг", icon: ClipboardList },
 ];
 
-function LibraryApp() {
+function LibraryApp({ user }: { user: AuthUser }) {
   const [page, setPage] = useState("dashboard");
   const [stats, setStats] = useState<Item>({});
   const [items, setItems] = useState<Item[]>([]);
@@ -170,6 +171,11 @@ function LibraryApp() {
   const currentResource = resources.find(
     (resource) => resource.key === page,
   );
+
+  const visibleNavItems = [
+    ...navItems,
+    ...(user.role === "ADMIN" ? [{ key: "users", label: "Користувачі", icon: Users }] : []),
+  ];
 
   async function loadStats() {
     try {
@@ -402,7 +408,7 @@ function LibraryApp() {
         <div className="nav-caption">МЕНЮ</div>
 
         <nav className="navigation">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
 
             return (
@@ -421,8 +427,8 @@ function LibraryApp() {
         <div className="sidebar-footer">
           <div className="user-avatar">Б</div>
           <div>
-            <strong>Бібліотекар</strong>
-            <span>Панель керування</span>
+            <strong>{user.fullName}</strong>
+            <span>{user.role === "ADMIN" ? "Адміністратор" : "Бібліотекар"}</span>
           </div>
         </div>
       </aside>
@@ -439,7 +445,7 @@ function LibraryApp() {
 
           <div>
             <div className="breadcrumb">
-              Бібліотека / {navItems.find((item) => item.key === page)?.label}
+              Бібліотека / {visibleNavItems.find((item) => item.key === page)?.label}
             </div>
 
             <h1>
@@ -724,6 +730,8 @@ function LibraryApp() {
             </>
           )}
 
+          {page === "users" && user.role === "ADMIN" && <UsersManagement />}
+
           {page === "loans" && (
             <>
               <div className="section-heading">
@@ -843,7 +851,7 @@ function LibraryApp() {
 function App() {
   return (
     <AuthGate>
-      <LibraryApp />
+      {(user) => <LibraryApp user={user} />}
     </AuthGate>
   );
 }
